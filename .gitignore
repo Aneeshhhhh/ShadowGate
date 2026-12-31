@@ -1,0 +1,33 @@
+# Maven / Java
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Env & secrets
+.env
+infra/.env
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Large / generated data
+*.csv
+!loadtest/**/*.csv
+
+# Internal markdown notes
+md/
