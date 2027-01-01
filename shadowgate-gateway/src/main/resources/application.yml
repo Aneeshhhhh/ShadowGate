@@ -1,0 +1,83 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: shadowgate-gateway
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 25ms
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+        batch.size: 32768
+        compression.type: none
+        max.block.ms: 1000
+        delivery.timeout.ms: 30050
+  datasource:
+    url: jdbc:postgresql://${PG_HOST:localhost}:${PG_PORT:5432}/${PG_DB:shadowgate}
+    username: ${PG_USER:shadowgate}
+    password: ${PG_PASSWORD:shadowgate}
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    enabled: false
+
+shadowgate:
+  task:
+    type: BINARY
+    positive-label: churn
+    regression-tolerance: 0.05
+  models:
+    v1:
+      url: ${MODEL_V1_URL:http://localhost:8001}
+      protocol: CANONICAL
+    v2:
+      url: ${MODEL_V2_URL:http://localhost:8002}
+      protocol: CANONICAL
+  routing-defaults:
+    primary-version: v1
+    shadow-version: v2
+    shadow-enabled: false
+    sample-rate: 0.0
+  cache:
+    ttl: 300s
+    enabled: true
+  publish:
+    queue-capacity: 10000
+  limits:
+    max-features: 256
+    max-string-length: 1024
+  gate:
+    min-samples: 500
+    max-error-rate: 0.01
+    max-circuit-open-ratio: 0.05
+    max-latency-p99-ratio: 1.25
+    max-psi: 0.25
+    warn-psi: 0.10
+    min-labels: 200
+    quality-tolerance: 0.0
+  admin-key: ${SHADOWGATE_ADMIN_KEY:dev-admin-key}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        shadowgate.predict: true
+        shadowgate.gateway.overhead: true
+        shadowgate.model.call: true
