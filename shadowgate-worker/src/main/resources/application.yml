@@ -1,0 +1,60 @@
+server:
+  port: ${WORKER_PORT:8082}
+
+spring:
+  application:
+    name: shadowgate-worker
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      max-poll-records: 500
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+    listener:
+      ack-mode: manual_immediate
+  datasource:
+    url: jdbc:postgresql://${PG_HOST:localhost}:${PG_PORT:5432}/${PG_DB:shadowgate}
+    username: ${PG_USER:shadowgate}
+    password: ${PG_PASSWORD:shadowgate}
+    hikari:
+      maximum-pool-size: 8
+  flyway:
+    enabled: true
+
+shadowgate:
+  task:
+    type: BINARY
+    positive-label: churn
+    regression-tolerance: 0.05
+  models:
+    v1:
+      url: ${MODEL_V1_URL:http://localhost:8001}
+      protocol: CANONICAL
+    v2:
+      url: ${MODEL_V2_URL:http://localhost:8002}
+      protocol: CANONICAL
+  shadow:
+    concurrency: 3
+    max-task-age: 120s
+    request-timeout: 500ms
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        shadowgate.model.call: true
